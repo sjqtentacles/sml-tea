@@ -1,0 +1,9 @@
+package github.com/sjqtentacles/sml-tea
+
+require {
+  github.com/sjqtentacles/sml-buffer
+  github.com/sjqtentacles/sml-html
+  github.com/sjqtentacles/sml-css
+  github.com/sjqtentacles/sml-vdom
+  github.com/sjqtentacles/sml-signal
+}

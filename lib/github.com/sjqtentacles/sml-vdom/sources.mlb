@@ -1,0 +1,8 @@
+(* Source files for sml-vdom (vendored). Pulls in sml-html (+ sml-buffer). *)
+
+$(SML_LIB)/basis/basis.mlb
+
+../sml-html/sources.mlb
+
+vdom.sig
+vdom.sml

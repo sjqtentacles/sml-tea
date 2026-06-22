@@ -1,0 +1,5 @@
+(* sml-vdom: public library basis (vendored). *)
+
+$(SML_LIB)/basis/basis.mlb
+
+sources.mlb

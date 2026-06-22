@@ -1,0 +1,12 @@
+(* sml-tea: public library basis. Vendors sml-vdom (which pulls sml-html +
+ * sml-buffer), sml-css, and sml-signal; the shared sml-html/sml-buffer sources
+ * are loaded exactly once, through the sml-vdom chain. *)
+
+$(SML_LIB)/basis/basis.mlb
+
+../lib/github.com/sjqtentacles/sml-vdom/sources.mlb
+../lib/github.com/sjqtentacles/sml-css/sources.mlb
+../lib/github.com/sjqtentacles/sml-signal/sources.mlb
+
+tea.sig
+tea.sml

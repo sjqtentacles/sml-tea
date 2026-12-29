@@ -131,6 +131,20 @@ struct
       val () = checkString "renderPage golden document"
                  (pageGolden, renderPage { title = "Counter", css = styles } counter 0)
 
+      (* ---- CSS cannot close its <style> element ---- *)
+      val evil : Css.stylesheet =
+        [ { selector = Css.Tag "p</style><b>"
+          , decls = [("content", "'</style><script>x</script>'")] } ]
+      val evilPage = renderPage { title = "t", css = evil } counter 0
+      fun occurrences sub =
+        let val n = String.size sub
+        in List.length (List.filter (fn i => String.substring (evilPage, i, n) = sub)
+                          (List.tabulate (String.size evilPage - n + 1, fn i => i))) end
+      val () = checkInt "only one </style in the page" (1, occurrences "</style")
+      val () = check "CSS </ is written <\\/"
+                 (String.isSubstring "<style>p<\\/style><b> {\n  content: '<\\/style><script>x<\\/script>';\n}\n</style>"
+                                     evilPage)
+
       (* ---- diffViews integrates sml-vdom ---- *)
       val () = section "diffViews"
       val () = checkString "diffViews 0 -> 1"
@@ -145,6 +159,20 @@ struct
       val () = checkIntList "model trace [0,1,2,1]" ([0, 1, 2, 1], trace)
       val () = checkIntList "simulate stops at tMax"
                  ([0, 1, 2], simulate counter [(1.0, Inc), (2.0, Inc), (3.0, Dec)] 2.0)
+
+      (* ---- times at or before 0, ties, order, NaN ---- *)
+      val () = checkIntList "message at 0.0: initial model still comes first"
+                 ([0, 1], simulate counter [(0.0, Inc)] 5.0)
+      val () = checkIntList "message before 0.0"
+                 ([0, 1, 2], simulate counter [(~1.0, Inc), (1.0, Inc)] 5.0)
+      val () = checkIntList "equal times: one entry, applied in list order"
+                 ([0, 1, 2], simulate counter
+                    [(2.0, Inc), (1.0, Inc), (1.0, Reset), (1.0, Inc)] 5.0)
+      val () = checkIntList "no messages" ([0], simulate counter [] 5.0)
+      val nan = let val inf = 1.0 / 0.0 in inf - inf end
+      val () = check "NaN time raises Tea"
+                 ((ignore (simulate counter [(3.0, Inc), (nan, Inc), (1.0, Inc)] 5.0); false)
+                  handle Tea _ => true | _ => false)
 
       (* ---- form-style error accumulation ---- *)
       val () = section "form validation"

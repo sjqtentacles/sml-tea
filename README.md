@@ -26,6 +26,8 @@ deterministically.
 
 ```sml
 structure Tea : sig
+  exception Tea of string
+
   datatype 'msg cmd =
       NoCmd | Emit of 'msg
     | HttpGet of { url : string, onOk : string -> 'msg }
@@ -60,9 +62,13 @@ end
 - **SSR is render-pure.** Producing the HTML string needs zero FFI. (Pushing
   those bytes over a socket is the job of the pre-existing impure `sml-serve`
   edge — acknowledged, not re-solved here.)
-- **`simulate` via sml-signal.** A timestamped message stream is folded with
-  `Signal.foldp` and traced with `Signal.runUntil`, giving a deterministic model
-  trace identical on both compilers.
+- **`simulate` via sml-signal.** A timestamped message stream is put in time
+  order as a `Signal` event stream (ties keep list order) and folded into a
+  trace: the initial model, then the model after each distinct message time up
+  to `tMax`. A NaN time raises `Tea`. The trace is identical on both compilers.
+- **The stylesheet stays in its element.** `renderPage` writes every `</` in the
+  CSS as the equivalent CSS escape `<\/`, so no selector or value can close the
+  `<style>` element.
 
 ### Example
 
@@ -150,18 +156,19 @@ examples/
   demo.sml       SSR counter app -> assets/app.html
 test/
   harness.sml    shared assertion harness
-  test.sml       update/SSR/diffViews/subs/simulate/form vectors (22 checks)
+  test.sml       update/SSR/diffViews/subs/simulate/form vectors (29 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-22 deterministic checks: the counter update algebra and `run` fold; commands and
+29 deterministic checks: the counter update algebra and `run` fold; commands and
 subscriptions as pure data (`HttpGet` url + `onOk`, `OnTick`); golden zero-FFI
 SSR via `renderHtml` and a full styled `renderPage` document; `diffViews`
 integration with `sml-vdom`; a `sml-signal`-driven model trace via `simulate`;
-and form-style error accumulation in the model. Run `make all-tests` to verify
+CSS that tries to close its `<style>` element; and form-style error accumulation
+in the model. Run `make all-tests` to verify
 identical output under both compilers.
 
 ## License

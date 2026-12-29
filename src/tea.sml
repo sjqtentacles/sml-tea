@@ -80,7 +80,7 @@ struct
       (* m: model so far, not yet in acc; one entry per distinct time *)
       fun go ([], m, acc) = List.rev (m :: acc)
         | go ((t, msg) :: rest, m, acc) =
-            if t > tMax then List.rev (m :: acc)
+            if not (t <= tMax) then List.rev (m :: acc)    (* also a NaN tMax *)
             else sameTime (t, rest, #1 ((#update prog) msg m), m :: acc)
       and sameTime (t, rest as (t', msg) :: rest', m, acc) =
             if Real.== (t, t') then

@@ -156,14 +156,14 @@ examples/
   demo.sml       SSR counter app -> assets/app.html
 test/
   harness.sml    shared assertion harness
-  test.sml       update/SSR/diffViews/subs/simulate/form vectors (29 checks)
+  test.sml       update/SSR/diffViews/subs/simulate/form vectors (30 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-29 deterministic checks: the counter update algebra and `run` fold; commands and
+30 deterministic checks: the counter update algebra and `run` fold; commands and
 subscriptions as pure data (`HttpGet` url + `onOk`, `OnTick`); golden zero-FFI
 SSR via `renderHtml` and a full styled `renderPage` document; `diffViews`
 integration with `sml-vdom`; a `sml-signal`-driven model trace via `simulate`;

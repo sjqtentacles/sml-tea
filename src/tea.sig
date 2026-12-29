@@ -72,7 +72,8 @@ sig
      model trace up to `tMax`: the initial model followed by the model after
      each distinct message time <= tMax. Times may be zero or negative;
      messages with the same time are applied in list order and give one entry.
-     Commands are not executed. Raises `Tea` if a message time is NaN. *)
+     Commands are not executed. Raises `Tea` if a message time is NaN; a NaN
+     `tMax` admits no message. *)
   val simulate :
     ('model, 'msg) program -> (real * 'msg) list -> real -> 'model list
 end

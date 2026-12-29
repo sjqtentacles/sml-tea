@@ -173,6 +173,8 @@ struct
       val () = check "NaN time raises Tea"
                  ((ignore (simulate counter [(3.0, Inc), (nan, Inc), (1.0, Inc)] 5.0); false)
                   handle Tea _ => true | _ => false)
+      val () = checkIntList "NaN tMax admits no message"
+                 ([0], simulate counter [(1.0, Inc), (2.0, Inc)] nan)
 
       (* ---- form-style error accumulation ---- *)
       val () = section "form validation"

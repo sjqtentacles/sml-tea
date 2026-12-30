@@ -3,11 +3,13 @@
    The core is deliberately thin: `update` already carries all the logic, so
    `step` just applies it, `run` folds a message list, and `renderHtml` /
    `renderPage` lower the view to HTML with zero FFI. `diffViews` defers to
-   `sml-vdom` and `simulate` defers to `sml-signal`, so the whole stack is one
+   `sml-vdom` and `simulate` takes its event order from `sml-signal`, so the whole stack is one
    consistent, deterministic, dual-compiler pipeline. *)
 
 structure Tea :> TEA =
 struct
+  exception Tea of string
+
   datatype 'msg cmd =
       NoCmd
     | Emit of 'msg
@@ -40,9 +42,19 @@ struct
 
   fun renderHtml prog model = Html.render (view prog model)
 
+  (* A <style> element ends at the first "</style", even inside a CSS string.
+     In CSS "\/" is an escaped "/", so writing every "</" as "<\/" keeps the
+     strings' meaning and leaves nothing that looks like an end tag. *)
+  fun styleSafe s =
+    let
+      fun go (#"<" :: #"/" :: rest, acc) = go (rest, #"/" :: #"\\" :: #"<" :: acc)
+        | go (c :: rest, acc) = go (rest, c :: acc)
+        | go ([], acc) = String.implode (List.rev acc)
+    in go (String.explode s, []) end
+
   fun renderPage { title, css } prog model =
     let
-      val styleText = Css.render css
+      val styleText = styleSafe (Css.render css)
       val head =
         Html.el "head" []
           [ Html.void "meta" [("charset", "utf-8")]
@@ -60,10 +72,22 @@ struct
   fun simulate (prog : ('model, 'msg) program) timed tMax =
     let
       val (initModel, _) = #init prog
-      val events = Signal.fromList timed
-      fun fold (msg, m) = #1 ((#update prog) msg m)
-      val modelSig = Signal.foldp fold initModel events
+      val () =
+        if List.exists (fn (t, _) => Real.isNan t) timed
+        then raise Tea "simulate: message time is NaN" else ()
+      (* sorted by time; messages with equal times keep their list order *)
+      val events = Signal.occurrences (Signal.fromList timed)
+      (* m: model so far, not yet in acc; one entry per distinct time *)
+      fun go ([], m, acc) = List.rev (m :: acc)
+        | go ((t, msg) :: rest, m, acc) =
+            if not (t <= tMax) then List.rev (m :: acc)    (* also a NaN tMax *)
+            else sameTime (t, rest, #1 ((#update prog) msg m), m :: acc)
+      and sameTime (t, rest as (t', msg) :: rest', m, acc) =
+            if Real.== (t, t') then
+              sameTime (t, rest', #1 ((#update prog) msg m), acc)
+            else go (rest, m, acc)
+        | sameTime (_, [], m, acc) = go ([], m, acc)
     in
-      Signal.runUntil tMax modelSig
+      go (events, initModel, [])
     end
 end
